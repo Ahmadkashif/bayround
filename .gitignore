@@ -1,0 +1,17 @@
+*.tsbuildinfo
+.env
+.env.local
+/.e2e-data/
+/.next-e2e/
+/.next/
+/backups/
+/data/
+/docs/BRIEF.md
+/next-env.d.ts
+/node_modules/
+/playwright-report/
+/test-results/
+/training/__pycache__/
+/.dev-data/
+/AGENTS.md
+/CLAUDE.md
