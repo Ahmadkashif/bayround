@@ -104,4 +104,46 @@ Each card is compared with its own past three weeks, on square roots of insects 
 `tests/unit/trend.test.ts` runs this on made-up bays. Steady bays were called rising in at most about 1.3% of weeks. A bay whose count triples from about 20 a card is seen 98% of the time with eight cards, 87% with five, 33 to 51% with three and about 20% with two. Real bays may scatter in other ways.
 
 ## Do it again
-`training/` holds everything: `train.py` makes the counter, `export.py` turns it into the file we ship, `count.ts` runs the product's own code over the photos, `plain.ts` is the simple way, `score.ts` gives the numbers. `sample.ts` makes the sample cards.
+**1. Get the photos** (downloaded 2026-12-31). The second set of labels comes with a copy of the Wageningen photos, so two files are enough.
+
+| Save as | From | Bytes | SHA-256 |
+|---|---|---|---|
+| `rev.zip` | https://zenodo.org/records/23891420, file `whitefly-sticky-traps-dataset.zip` | 435,486,435 | `e83e257754f84ca1e656dd635bcde02709adc61614d73e1b2787602f85e73241` |
+| `pst.zip` | https://zenodo.org/records/7801239, file `pest-sticky-traps.zip` | 143,996,529 | `75da01256dec031047b6e80ce05e756f35c6d2e3c57508b30c86c37fad0bd262` |
+
+**2. Lay them out** in the product folder:
+
+```sh
+mkdir -p data/rev data/pst
+unzip -q rev.zip -d data/rev && unzip -q pst.zip -d data/pst
+cp docs/test-list.json data/split.json
+```
+
+`docs/test-list.json` holds the whole split: every Wageningen photo by number under `train`, `dev` (tuning) and `test`. For Pisa, the tuning photos are DSC0010, DSC0049, DSC0073 and DSC0362, the test photos are the set's own `test` folder, and the rest is training.
+
+**3. Repeat the results** with the counter we ship:
+
+```sh
+cd data
+node ../training/count.ts ../models/bayround-1.onnx test test.json
+node ../training/report.ts test.json whitefly 0.22 mirid 0.30
+```
+
+We did this from fresh copies of both files on 2026-12-31, after the first scoring, and got the same numbers as above. This was a check of the recipe. Nothing was changed after it.
+
+`plain:0.7` in place of the model file runs the simple way.
+
+**4. Train again** (Python 3.12, torch 2.16.0, numpy 2.5.5, opencv-python-headless 5.1.0, onnx 1.24.0). From the product folder:
+
+```sh
+python training/train.py data data/v1.pt 6000
+python training/export.py data/v1.pt data/v1.onnx
+(cd data && node ../training/count.ts v1.onnx train v1-train.json)
+python training/hard.py data/v1-train.json data/hard.json
+python training/train.py data data/v2.pt 3000 data/v1.pt data/hard.json
+python training/export.py data/v2.pt data/v2.onnx
+```
+
+For the first run, set `WIDE = (1.5, 2.6)` in `training/data.py`. For the second, keep `(2.6, 4.6)`. The runs took about two hours each on two processor cores. A new run will not give exactly the same weights.
+
+The other scripts: `tune.ts` tries the score limits on the tuning photos, `score.ts` gives numbers at several limits, `plain.ts` is the simple way, and `sample.ts` makes the sample cards.
