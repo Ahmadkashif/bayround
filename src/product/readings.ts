@@ -5,6 +5,7 @@ import { db } from "../server/db.ts";
 import { Oops } from "../server/errors.ts";
 import { deleteFile } from "../server/files.ts";
 import type { Workspace } from "../server/workspace.ts";
+import { today as todayIn } from "../server/zone.ts";
 import { follow, tellOwners } from "./follow.ts";
 import { notAhead, sum } from "./rules.ts";
 import type { Counts, Dot, ReadingRow, Spot } from "./types.ts";
@@ -30,7 +31,8 @@ export function checkNew(ws: Workspace, spotId: string, readOn: string) {
   const today = db().prepare("select * from reading where workspace_id = ? and spot_id = ? and read_on = ? order by created_at desc").get(ws.id, spotId, readOn) as ReadingRow | undefined;
   if (today?.state === "checked") throw new Oops(409, "This card was already counted and checked on that day. Open that count to change it.", "already_counted");
   const hung = today ? today.hung : spot.hung;
-  if (daysBetween(hung, readOn) < 0) throw new Oops(400, `This card was hung on ${hung}. The count can't be from before that day.`);
+  // Today is always taken: after a move to a zone further west, the day it was hung can still be to come.
+  if (daysBetween(hung, readOn) < 0 && readOn !== todayIn(ws)) throw new Oops(400, `This card was hung on ${hung}. The count can't be from before that day.`);
   return { spot, today, hung };
 }
 
@@ -39,7 +41,7 @@ export function addReading(ws: Workspace, given: New): ReadingRow {
   const typed = "counts" in given;
   const row = db().transaction(() => {
     if (today) dropRow(ws, today); // a second photo on the same day takes the place of the first
-    if (!given.stays && given.read_on >= spot.hung) ws.data.update("spot", spot.id, { hung: given.read_on });
+    if (!given.stays && (given.read_on >= spot.hung || given.read_on === todayIn(ws))) ws.data.update("spot", spot.id, { hung: given.read_on });
     return ws.data.insert<ReadingRow>("reading", {
       id: randomUUID(), spot_id: spot.id, hung, read_on: given.read_on, client_id: given.client_id, taken_name: ws.userName, note: given.note ?? "",
       ...(typed ? { source: "typed", state: "checked", counts: given.counts, checked_name: ws.userName, checked_at: new Date().toISOString() } : { source: "photo", state: "counting", file_id: given.file_id }),
@@ -80,7 +82,8 @@ export function changeReading(ws: Workspace, id: string, c: Change): Reading {
   if (r.state === "counting") throw new Oops(409, "This photo is still being counted. Wait a moment.");
   const hung = c.hung ?? r.hung, readOn = c.read_on ?? r.read_on;
   notAhead(ws, ...(hung === r.hung ? [] : [hung]), ...(readOn === r.read_on ? [] : [readOn]));
-  if (daysBetween(hung, readOn) < 0) throw new Oops(400, "The card can't be read before it was hung.");
+  const moved = hung !== r.hung || readOn !== r.read_on;
+  if (moved && daysBetween(hung, readOn) < 0 && readOn !== todayIn(ws)) throw new Oops(400, "The card can't be read before it was hung.");
   const set: Record<string, unknown> = { version: r.version + 1, hung, read_on: readOn };
   if (c.note !== undefined) set.note = c.note;
   let counts = r.counts;

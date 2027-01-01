@@ -19,7 +19,7 @@ export default async function Page({ params }: PageProps<"/app/counts/[id]">) {
   const ws = await pageWorkspace(), { id } = await params;
   let r: Reading;
   try { r = getReading(ws, id); } catch { notFound(); }
-  const place = placeOf(r.spot_id), site = loadSite(ws.id, 1), days = daysBetween(r.hung, r.read_on);
+  const place = placeOf(r.spot_id), site = loadSite(ws.id, 1), days = Math.max(0, daysBetween(r.hung, r.read_on));
   const next = db().prepare("select id from reading where workspace_id = ? and state = 'check' and id <> ? order by read_on desc, created_at limit 1").get(ws.id, id) as { id: string } | undefined;
   const keys = new Set([...site.insects.map((i) => i.key), ...Object.keys(r.counts)]);
   const kinds = [...keys].map((k) => { const i = insect(k); return { key: i.key, name: i.name, auto: i.auto && r.machine !== null && k in r.counts, colour: i.colour }; });
