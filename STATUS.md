@@ -5,7 +5,7 @@ Version 0.1.0, 2026-12-31. It runs on your own computer or server. It is not dep
 ## Checks
 | Check | Result |
 |---|---|
-| `npm test` (engine, addresses, isolation between businesses) | 110 of 110 pass, on January 1, 2027, with each workspace on its own time zone |
+| `npm test` (engine, addresses, isolation between businesses) | 114 of 114 pass, on January 1, 2027, with each workspace on its own time zone |
 | `npm run test:e2e` (the whole journey in Chrome at 1280 and 360 pixels wide, with automated accessibility checks on every screen) | 14 of 14 pass, run again the same day |
 | `npm run typecheck` | clean |
 | `npm audit --omit=dev` | 0 known problems |

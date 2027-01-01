@@ -33,6 +33,8 @@ export type BayWeek = {
 };
 
 const DAY = 86_400_000;
+/** After a move to a time zone further west, a card that was hung "today" can be read up to two days "before" that. */
+const ZONES_APART = 2;
 const at = (d: string) => {
   const t = Date.parse(`${d}T00:00:00Z`);
   if (!/^\d{4}-\d\d-\d\d$/.test(d) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== d) throw new Error(`Not a date: ${d}`);
@@ -52,12 +54,12 @@ export function spotWeeks(readings: Reading[]): SpotWeek[] {
   const out = new Map<string, SpotWeek>();
   for (const r of [...readings].sort((a, b) => a.read.localeCompare(b.read))) {
     if (!Number.isInteger(r.count) || r.count < 0) throw new Error("A count must be a whole number, 0 or more");
-    if (daysBetween(r.hung, r.read) < 0) throw new Error("A card can't be read before it was hung");
+    if (daysBetween(r.hung, r.read) < -ZONES_APART) throw new Error("A card can't be read before it was hung");
     const before = last.get(r.spot);
     const leftUp = before?.hung === r.hung;
     const week = weekOf(r.read), key = `${r.spot}\n${week}`;
     last.set(r.spot, r);
-    // Read on the day it was hung counts as one day, so nothing is divided by zero.
+    // Read on the day it was hung, or before it after a move west, counts as one day, so nothing is divided by zero.
     const days = leftUp ? daysBetween(before.read, r.read) : Math.max(1, daysBetween(r.hung, r.read));
     const insects = leftUp ? Math.max(0, r.count - before.count) : r.count;
     const same = out.get(key);
