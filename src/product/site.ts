@@ -3,6 +3,7 @@ import { INSECTS, type Insect } from "../engine/insects.ts";
 import { addDays, bayWeek, type BayWeek, type Lines, spotWeeks, type SpotWeek, weekOf, worstFirst } from "../engine/trend.ts";
 import { db } from "../server/db.ts";
 import type { Bay, BayLine, Counts, House, InsectRow, ReadingRow, Spot, Step, Task } from "./types.ts";
+import { dayOf, today } from "../server/zone.ts";
 
 const all = <T>(table: string, ws: string, order = "created_at") => db().prepare(`select * from "${table}" where workspace_id = ? order by ${order}, id`).all(ws) as T[];
 /** Card 10 comes after card 9. */
@@ -11,6 +12,8 @@ export const inOrder = (a: { label?: string; name?: string }, b: { label?: strin
 export type Slim = Pick<ReadingRow, "id" | "spot_id" | "hung" | "read_on" | "state" | "source" | "problem"> & { counts: Counts };
 export type Site = {
   houses: House[]; bays: Bay[]; spots: Spot[]; insects: (Insect & { row: InsectRow })[]; steps: Step[]; readings: Slim[];
+  /** Today where the cards hang, and the day there of a saved time. */
+  today: string; dayOf: (moment: string) => string;
   lines: (bay: string, key: string) => Lines;
 };
 
@@ -18,14 +21,14 @@ export type Site = {
 export function loadSite(ws: string, back = 400): Site {
   const rows = new Map(all<InsectRow>("insect", ws).map((r) => [r.key, r]));
   const own = new Map(all<BayLine>("bay_line", ws).map((l) => [`${l.bay_id} ${l.key}`, l]));
-  const from = addDays(new Date().toISOString().slice(0, 10), -back);
+  const now = today({ id: ws }), from = addDays(now, -back);
   const readings = (db().prepare("select id, spot_id, hung, read_on, state, source, problem, counts from reading where workspace_id = ? and read_on >= ? order by read_on, created_at").all(ws, from) as (Omit<Slim, "counts"> & { counts: string })[])
     .map((r) => ({ ...r, counts: JSON.parse(r.counts) as Counts }));
   return {
     houses: all<House>("house", ws).sort(inOrder), bays: all<Bay>("bay", ws).sort(inOrder),
     spots: (all<Spot>("spot", ws)).filter((s) => s.active).sort(inOrder),
     insects: INSECTS.flatMap((i) => { const row = rows.get(i.key); return row?.active ? [{ ...i, row }] : []; }),
-    steps: all<Step>("step", ws), readings,
+    steps: all<Step>("step", ws), readings, today: now, dayOf: (moment) => dayOf({ id: ws }, moment),
     lines: (bay, key) => {
       const r = own.get(`${bay} ${key}`) ?? rows.get(key);
       return INSECTS.find((i) => i.key === key)?.helper ? { look: null, act: null } : { look: r?.look ?? null, act: r?.act ?? null };
@@ -63,5 +66,5 @@ export function siteWeek(site: Site, week: string): BayView[] {
   return site.bays.map((b) => bayView(site, b, week)).sort((a, b) => worstFirst(none(a), none(b)) || inOrder(a.bay, b.bay));
 }
 /** The newest week with a count, or this week. */
-export const latestWeek = (site: Site) => weekOf(site.readings.filter(counted).at(-1)?.read_on ?? new Date().toISOString().slice(0, 10));
+export const latestWeek = (site: Site) => weekOf(site.readings.filter(counted).at(-1)?.read_on ?? site.today);
 export const tasksOf = (ws: string) => all<Task>("task", ws, "due_on");

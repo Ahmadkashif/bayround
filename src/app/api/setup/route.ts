@@ -1,5 +1,5 @@
 import { FIRST_STEPS, INSECTS } from "@/engine/insects";
-import { Setup } from "@/product/rules";
+import { notAhead, Setup } from "@/product/rules";
 import { api } from "@/server/api";
 import { db } from "@/server/db";
 import { Oops } from "@/server/errors";
@@ -8,6 +8,7 @@ import { assertRoom } from "@/server/plans";
 /** The first day: one greenhouse, its bays and cards, and the insects to follow. */
 export const POST = api(async ({ ws, body }) => {
   const s = await body(Setup);
+  notAhead(ws, s.hung);
   if (ws.data.count("house")) throw new Oops(409, "This workspace is already set up. Add greenhouses and bays under Cards.");
   assertRoom(ws.id, "cards", { adding: s.bays.reduce((n, b) => n + b.cards, 0) });
   db().transaction(() => {

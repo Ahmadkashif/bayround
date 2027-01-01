@@ -6,12 +6,14 @@ import { drop, forgetPages, lighter, list, put, type Waiting } from "./waiting";
 
 type Last = { id: string; on: string; state: string; problem: string | null; counts: Record<string, number> } | null;
 type Spot = { id: string; label: string; card: string; hung: string; last: Last };
-type Round = { workspace: string; insects: { key: string; name: string; auto: boolean }[]; houses: { id: string; name: string; bays: { id: string; name: string; crop: string; spots: Spot[] }[] }[] };
-const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
+type Round = { workspace: string; /** Missing in a copy kept from before. */ zone?: string; insects: { key: string; name: string; auto: boolean }[]; houses: { id: string; name: string; bays: { id: string; name: string; crop: string; spots: Spot[] }[] }[] };
+/** Today where the cards hang. Worked out on the phone, because it may have no signal. */
+const todayIn = (zone?: string) => new Date().toLocaleDateString("en-CA", { timeZone: zone });
 
 export function Walk() {
   const [round, setRound] = useState<Round | null>(null), [bay, setBay] = useState(""), [waiting, setWaiting] = useState<Waiting[]>([]);
-  const [online, setOnline] = useState(true), [stays, setStays] = useState(false), [day, setDay] = useState(today), [error, setError] = useState(""), [typing, setTyping] = useState("");
+  const [online, setOnline] = useState(true), [stays, setStays] = useState(false), [picked, setPicked] = useState(""), [error, setError] = useState(""), [typing, setTyping] = useState("");
+  const today = todayIn(round?.zone), day = picked || today;
   const sending = useRef(false), scanned = useRef(""), first = useRef("");
 
   const load = useCallback(async () => {
@@ -100,7 +102,7 @@ export function Walk() {
       <div className="row">
         <div className="field" style={{ maxWidth: "22rem" }}><label htmlFor="bay">Bay</label>
           <select id="bay" value={here.id} onChange={(e) => { scanned.current = ""; setBay(e.target.value); }}>{bays.map((b) => <option key={b.id} value={b.id}>{b.house}, {b.name} ({b.spots.filter(done).length} of {b.spots.length})</option>)}</select></div>
-        <div className="field" style={{ maxWidth: "12rem" }}><label htmlFor="day">Counted on</label><input id="day" type="date" value={day} max={today()} onChange={(e) => e.target.value && setDay(e.target.value)} /></div>
+        <div className="field" style={{ maxWidth: "12rem" }}><label htmlFor="day">Counted on</label><input id="day" type="date" value={day} max={today} onChange={(e) => setPicked(e.target.value === today ? "" : e.target.value)} /></div>
       </div>
       <label className="tick"><input type="checkbox" checked={stays} onChange={(e) => setStays(e.target.checked)} />I am leaving the cards up this time. Leave this off when you hang a fresh card.</label>
       <ul className="stack">

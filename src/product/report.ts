@@ -23,14 +23,14 @@ export function buildReport(ws: { id: string; name: string; sample: boolean }, w
   const site = loadSite(ws.id), views = siteWeek(site, week), to = addDays(week, 6);
   const bayName = new Map(site.bays.map((b) => [b.id, b.name]));
   return {
-    site: ws.name, week, to, made: new Date().toISOString().slice(0, 10), sample: ws.sample,
+    site: ws.name, week, to, made: site.today, sample: ws.sample,
     insects: site.insects.map((i) => ({ key: i.key, name: i.name, helper: i.helper })),
     bays: views.map((v) => ({
       house: site.houses.find((h) => h.id === v.bay.house_id)!.name, bay: v.bay.name, crop: v.bay.crop, status: v.worst?.status ?? "none", read: v.read, cards: v.spots.length, unchecked: v.unchecked,
       hot: [...new Set(v.insects.flatMap((i) => i.week.hot))].map((id) => v.spots.find((s) => s.id === id)!.label), weeksToAct: v.worst?.weeksToAct ?? null,
       numbers: Object.fromEntries(v.insects.map((i) => [i.insect.key, { level: i.week.level, past: i.past, change: i.week.change, act: site.lines(v.bay.id, i.insect.key).act, status: i.week.status }])),
     })),
-    tasks: tasksOf(ws.id).filter((t) => t.week === week || (!t.done_at && t.week < week)).map((t) => ({ bay: bayName.get(t.bay_id) ?? "", text: t.text, due: t.due_on, done: t.done_name ? `${t.done_name}, ${t.done_at!.slice(0, 10)}` : null, note: t.note })),
+    tasks: tasksOf(ws.id).filter((t) => t.week === week || (!t.done_at && t.week < week)).map((t) => ({ bay: bayName.get(t.bay_id) ?? "", text: t.text, due: t.due_on, done: t.done_name ? `${t.done_name}, ${site.dayOf(t.done_at!)}` : null, note: t.note })),
   };
 }
 

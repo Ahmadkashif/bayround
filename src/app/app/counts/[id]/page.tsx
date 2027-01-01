@@ -36,7 +36,7 @@ export default async function Page({ params }: PageProps<"/app/counts/[id]">) {
       {r.state === "refused" && <div className="panel"><p role="alert">{r.problem}</p><div className="row"><a className="button main" href={`/app/walk?spot=${r.spot_id}`}>Take it again</a></div>{r.file_id && <Corners id={id} file={r.file_id} />}</div>}
       {r.source === "photo" && ["check", "checked"].includes(r.state) && <CardPhoto reading={r} kinds={kinds} next={next && r.state === "check" ? `/app/counts/${next.id}` : r.state === "check" ? `/app/bays/${place.bay_id}` : `/app/counts/${id}`} />}
       {r.source === "typed" && <section className="panel" aria-labelledby="ty"><h2 id="ty">Typed in by {r.taken_name}</h2><TypedForm id={id} version={r.version} counts={r.counts} insects={kinds} /></section>}
-      <details className="panel" open={days === 0}><summary>Wrong day, or delete this count</summary><div className="stack">{r.state !== "refused" && r.state !== "counting" && <DatesForm id={id} version={r.version} hung={r.hung} read_on={r.read_on} />}<Do path={`/api/readings/${id}`} method="DELETE" confirm="Delete this count and its photo?" then="/app/counts">Delete count</Do></div></details>
+      <details className="panel" open={days === 0}><summary>Wrong day, or delete this count</summary><div className="stack">{r.state !== "refused" && r.state !== "counting" && <DatesForm id={id} version={r.version} hung={r.hung} read_on={r.read_on} today={site.today} />}<Do path={`/api/readings/${id}`} method="DELETE" confirm="Delete this count and its photo?" then="/app/counts">Delete count</Do></div></details>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { Tabs } from "@/client/tabs";
 import { resume } from "@/product/counter";
 import { pageWorkspace } from "@/server/page";
 import { standing } from "@/server/plans";
+import { dayOf } from "@/server/zone";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ws = await pageWorkspace();
@@ -28,7 +29,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       {state === "sample" && <div role="note" className="tell"><p>This is sample data from a made-up greenhouse. It is deleted after 24 hours. <Link href="/sign-up">Create an account to use your own cards</Link></p></div>}
-      {state === "trial" && billing && <div role="note" className="tell"><p>Free trial until {trialEndsAt.slice(0, 10)}. <Link href="/app/settings#plan">See plans</Link></p></div>}
+      {state === "trial" && billing && <div role="note" className="tell"><p>Free trial until {dayOf(ws, trialEndsAt)}. <Link href="/app/settings#plan">See plans</Link></p></div>}
       {state === "ended" && <div role="note" className="tell"><p>Your free trial has ended. You can read and export everything. <Link href="/app/settings#plan">Choose a plan to make changes</Link></p></div>}
       <main id="main" className="page">{children}</main>
     </>

@@ -5,7 +5,8 @@ import { checkPage, lastMail, linkIn, newEmail, password, signIn, signUp } from 
 let n = 0;
 test.beforeEach(async ({ context }, info) => { await context.setExtraHTTPHeaders({ "x-forwarded-for": `10.1.${info.project.name === "phone" ? 2 : 1}.${++n}` }); });
 
-const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toISOString().slice(0, 10);
+/** The browser's day, some days back. */
+const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toLocaleDateString("en-CA");
 const watch = (page: Page) => { const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); }); return errors; };
 async function setUp(page: Page, cards = 2) {
   await page.getByLabel("Name of your greenhouse").fill("North house");
@@ -169,6 +170,11 @@ test("invite a scout, reset a password, export and delete", async ({ page, brows
   await expect(theirs.getByRole("button", { name: "Delete workspace" })).toHaveCount(0);
   await theirs.goto("/app/plan");
   await checkPage(theirs);
+  // The zone came from the browser when the workspace was made. Only an owner can change it.
+  await page.goto("/app/settings"); const zone = page.getByRole("combobox", { name: "Time zone" }); await expect(zone).toHaveValue(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone));
+  await zone.selectOption("America/Los_Angeles"); await page.getByRole("button", { name: "Save time zone" }).click(); await expect(page.getByText("Saved.")).toBeVisible();
+  await page.reload(); await expect(zone).toHaveValue("America/Los_Angeles"); await theirs.goto("/app/settings");
+  await expect(theirs.getByText("Pacific. An owner can change it.")).toBeVisible(); await expect(theirs.getByRole("combobox", { name: "Time zone" })).toHaveCount(0);
   await other.close();
 
   await signOut(page);
