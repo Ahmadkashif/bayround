@@ -6,7 +6,7 @@ import { Oops } from "../server/errors.ts";
 import { deleteFile } from "../server/files.ts";
 import type { Workspace } from "../server/workspace.ts";
 import { follow, tellOwners } from "./follow.ts";
-import { sum } from "./rules.ts";
+import { notAhead, sum } from "./rules.ts";
 import type { Counts, Dot, ReadingRow, Spot } from "./types.ts";
 
 export const placeOf = (spotId: string) => {
@@ -79,6 +79,7 @@ export function changeReading(ws: Workspace, id: string, c: Change): Reading {
   if (c.version !== r.version) throw new Oops(409, "Someone else changed this count since you opened it. Reload the page to see their change.", "changed_by_other");
   if (r.state === "counting") throw new Oops(409, "This photo is still being counted. Wait a moment.");
   const hung = c.hung ?? r.hung, readOn = c.read_on ?? r.read_on;
+  notAhead(ws, ...(hung === r.hung ? [] : [hung]), ...(readOn === r.read_on ? [] : [readOn]));
   if (daysBetween(hung, readOn) < 0) throw new Oops(400, "The card can't be read before it was hung.");
   const set: Record<string, unknown> = { version: r.version + 1, hung, read_on: readOn };
   if (c.note !== undefined) set.note = c.note;

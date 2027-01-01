@@ -6,8 +6,8 @@ import { db } from "@/server/db";
 import { Browser, join, type Person, signUp } from "./helpers";
 
 const outbox = (to: string) => db().prepare("select subject, body from outbox where to_address = ?").all(to) as { subject: string; body: string }[];
-const today = () => new Date().toISOString().slice(0, 10);
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
+/** A workspace that was made without a browser is on New York time. */
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" }), today = () => daysAgo(0);
 
 async function setUp(cards = 4, line: { look: number | null; act: number | null } = { look: 10, act: 25 }) {
   const p = await signUp();

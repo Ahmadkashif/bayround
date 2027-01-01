@@ -1,4 +1,4 @@
-import { BayIn } from "@/product/rules";
+import { BayIn, notAhead } from "@/product/rules";
 import type { Bay } from "@/product/types";
 import { api } from "@/server/api";
 import { db } from "@/server/db";
@@ -6,6 +6,7 @@ import { assertRoom } from "@/server/plans";
 
 export const POST = api(async ({ ws, body }) => {
   const { cards, card, hung, ...b } = await body(BayIn);
+  notAhead(ws, hung);
   ws.data.get("house", b.house_id, "That greenhouse");
   assertRoom(ws.id, "cards", { adding: cards });
   const bay = db().transaction(() => {

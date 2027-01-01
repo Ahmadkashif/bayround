@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "This week" };
 export default async function Page({ searchParams }: PageProps<"/app">) {
   const ws = await pageWorkspace(), site = loadSite(ws.id);
   if (!site.houses.length) return ws.role === "owner"
-    ? <><div className="stack"><h1>Set up your round</h1><p>Tell us where your cards hang. It takes about two minutes, then you can take the first photo.</p></div><div className="panel"><SetupForm /></div></>
+    ? <><div className="stack"><h1>Set up your round</h1><p>Tell us where your cards hang. It takes about two minutes, then you can take the first photo.</p></div><div className="panel"><SetupForm today={site.today} /></div></>
     : <><h1>Your round is not set up yet</h1><p>An owner of {ws.name} needs to add the bays and cards first.</p></>;
-  const { week: asked } = await searchParams, thisWeek = weekOf(new Date().toISOString().slice(0, 10));
+  const { week: asked } = await searchParams, thisWeek = weekOf(site.today);
   let week = latestWeek(site);
   try { if (typeof asked === "string") week = weekOf(asked); } catch { /* a broken address shows the newest week */ }
   const views = siteWeek(site, week), house = new Map(site.houses.map((h) => [h.id, h.name]));

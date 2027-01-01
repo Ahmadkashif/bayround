@@ -10,6 +10,7 @@ import { saveFile } from "../server/files.ts";
 import type { Scoped } from "../server/scoped.ts";
 import { follow } from "./follow.ts";
 import type { Counts, Dot } from "./types.ts";
+import { today } from "../server/zone.ts";
 
 type Photo = { file: string; w: number; h: number; pxPerMm: number; soft: number; marks: Dot[] };
 const WHO = "Sample Scout", WEEKS = 8;
@@ -31,7 +32,7 @@ export async function seedSample({ id: ws, data }: { id: string; data: Scoped })
   const photos: Photo[] = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : [];
   const files: string[] = [];
   for (const p of photos) files.push((await saveFile(ws, null, { name: p.file, bytes: readFileSync(join(folder, p.file)) })).id);
-  const today = new Date().toISOString().slice(0, 10), day = (week: number) => addDays(today, -7 * (WEEKS - 1 - week));
+  const now = today({ id: ws }), day = (week: number) => addDays(now, -7 * (WEEKS - 1 - week));
   db().transaction(() => {
     for (const i of INSECTS) data.insert("insect", { key: i.key, active: ["whitefly", "mirid", "thrips"].includes(i.key), act: i.key === "whitefly" ? 25 : (i.start?.act ?? null), look: i.key === "whitefly" ? 10 : i.start ? Math.round(i.start.act / 2) : null });
     for (const s of FIRST_STEPS) data.insert("step", s);
@@ -40,7 +41,7 @@ export async function seedSample({ id: ws, data }: { id: string; data: Scoped })
       for (const b of h.bays) {
         const bay = data.insert<{ id: string }>("bay", { house_id: house.id, name: b.name, crop: b.crop });
         b.cards.forEach((counts, c) => {
-          const done = counts.at(-1)! >= 0, spot = data.insert<{ id: string }>("spot", { bay_id: bay.id, label: String(c + 1), card: b.card, hung: done ? today : day(WEEKS - 2) });
+          const done = counts.at(-1)! >= 0, spot = data.insert<{ id: string }>("spot", { bay_id: bay.id, label: String(c + 1), card: b.card, hung: done ? now : day(WEEKS - 2) });
           counts.forEach((n, w) => {
             if (n < 0) return;
             const base = { id: randomUUID(), spot_id: spot.id, hung: addDays(day(w), -7), read_on: day(w), taken_name: WHO, client_id: randomUUID() }, p = b.photos && w === WEEKS - 1 ? photos[c] : undefined;
@@ -58,7 +59,7 @@ export async function seedSample({ id: ws, data }: { id: string; data: Scoped })
       }
     }
     const old = weekOf(day(WEEKS - 2));
-    for (const t of data.list<{ id: string; week: string }>("task")) if (t.week === old) data.update("task", t.id, { done_at: `${addDays(day(WEEKS - 2), 1)}T09:30:00.000Z`, done_name: WHO, note: "Young stages under the lower leaves, most near card 3." });
+    for (const t of data.list<{ id: string; week: string }>("task")) if (t.week === old) data.update("task", t.id, { done_at: `${addDays(day(WEEKS - 2), 1)}T17:30:00.000Z`, done_name: WHO, note: "Young stages under the lower leaves, most near card 3." });
   })();
   db().prepare("insert into audit (workspace_id, user_id, user_name, action, subject) values (?, null, ?, 'site.set up', 'Sample greenhouse')").run(ws, WHO);
 }

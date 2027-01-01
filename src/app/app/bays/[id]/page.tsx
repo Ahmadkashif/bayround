@@ -44,7 +44,7 @@ export default async function Page({ params, searchParams }: PageProps<"/app/bay
         </div>
         <div className="stack wide">
           <section className="panel" aria-labelledby="todo"><h2 id="todo">To do here</h2><TaskList tasks={tasks.slice(0, 12)} site={site} />
-            <details><summary>Add a task of your own</summary><AddTask bay={id} /></details></section>
+            <details><summary>Add a task of your own</summary><AddTask bay={id} today={site.today} /></details></section>
           <section className="panel" aria-labelledby="cn"><h2 id="cn">Counts in this bay</h2>{counts.length ? <><ul className="lines">{counts.slice(0, recent).map(line)}</ul>{counts.length > recent && <details><summary>Older counts</summary><ul className="lines">{counts.slice(recent).map(line)}</ul></details>}</> : <p>None yet. <a href="/app/walk">Start the walk</a></p>}</section>
           {ws.role === "owner" && <details className="panel"><summary>Lines for this bay only</summary><div className="stack"><p>A sensitive crop may need lower lines than the rest of the site.</p>{list.filter((l) => !l.insect.helper).map((l) => <section key={l.insect.key} className="stack"><h3>{l.insect.name}</h3><p>{own.has(l.insect.key) ? "This bay has its own lines." : "Same as the whole site now."}</p><LineForm path="/api/lines" method="PUT" wrap={{ bay_id: id, key: l.insect.key }} look={l.lines.look} act={l.lines.act} name={l.insect.name} />{own.has(l.insect.key) && <Do path="/api/lines" method="PUT" body={{ bay_id: id, key: l.insect.key, line: null }}>Use the site lines again</Do>}</section>)}</div></details>}
         </div>
