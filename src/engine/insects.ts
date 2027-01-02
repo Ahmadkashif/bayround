@@ -12,10 +12,12 @@ export type Insect = {
 };
 const RUTGERS: Source = { title: "Rutgers Cooperative Extension, Pest Counts and Action Thresholds in the Greenhouse, 12 April 2022", url: "https://plant-pest-advisory.rutgers.edu/pest-counts-action-thresholds-in-the-greenhouse", seen: "2026-12-31" };
 export const UCONN: Source = { title: "University of Connecticut IPM, whiteflies in greenhouses", url: "https://ipm-cahnr.media.uconn.edu/wp-content/uploads/sites/3216/2024/06/whitefliesghs.pdf", seen: "2026-12-31" };
+/** Says that yellow cards trap adult whiteflies, and that eggs and nymphs are found on the underside of leaves. */
+export const COLORADO: Source = { title: "Colorado State University Extension, Greenhouse Whitefly", url: "https://extension.colostate.edu/resource/greenhouse-whitefly/", seen: "2027-01-02" };
 
 export const INSECTS: Insect[] = [
   { key: "whitefly", name: "Whitefly", many: "whiteflies", helper: false, auto: true, colour: "#0b3fb3" },
-  { key: "mirid", name: "Macrolophus and Nesidiocoris", many: "predatory bugs", helper: true, auto: true, colour: "#8a1259" },
+  { key: "mirid", name: "Predatory bugs", many: "predatory bugs", helper: true, auto: true, colour: "#8a1259" },
   { key: "thrips", name: "Thrips", many: "thrips", helper: false, auto: false, colour: "#7a2e00",
     start: { act: 15, note: "A general starting guideline for yellow cards, one card per 1,000 square feet. The same page gives under 10 for sensitive crops, and 1 where tospovirus is present.", source: RUTGERS } },
   { key: "gnat", name: "Fungus gnat", many: "fungus gnats", helper: false, auto: false, colour: "#1d1d1d" },

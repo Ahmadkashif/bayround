@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { tUpper } from "../../src/engine/stats.ts";
-import { addDays, bayWeek, compare, spotWeeks, weekOf, worstFirst, type Reading, type SpotWeek } from "../../src/engine/trend.ts";
+import { addDays, bayWeek, climbing, compare, spotWeeks, weekOf, worstFirst, type Reading, type SpotWeek } from "../../src/engine/trend.ts";
 
 const W0 = "2026-03-02"; // a Monday
 const r = (spot: string, hung: string, read: string, count: number): Reading => ({ spot, hung, read, count });
@@ -123,3 +123,31 @@ test("steady bays give false alarms at most 1 time in 20, and a tripling is seen
   for (const t of table) expect(t.falseAlarm, JSON.stringify(t)).toBeLessThanOrEqual(0.05);
   expect(table.find((t) => t.cards === 5 && t.level === 20 && t.k === 5)!.x3).toBeGreaterThan(0.8);
 }, 60_000);
+
+/** A bay's weekly levels as the bay page has them, and its newest week. */
+function story(weeks: number[][]) {
+  const spots = weeks[0].map((_, s) => String(s)), all = weeks.flatMap((w, n) => w.map((v, s) => wk(String(s), n, v)));
+  const points = weeks.map((_, n) => bayWeek(all, addDays(W0, 7 * n), spots, lines));
+  return climbing(points.at(-1)!, points);
+}
+test("a bay that climbs every week within chance is told so, with the week it began", () => {
+  // Averages 15.6, 18.8, 22, 26, 31.6 and 46.6: the cards disagree too much for the test to call it rising.
+  const weeks = [[4, 6, 10, 18, 40], [5, 7, 12, 22, 48], [6, 8, 14, 24, 58], [6, 9, 15, 30, 70], [7, 10, 17, 36, 88], [5, 9, 20, 60, 139]];
+  expect(weeks.map((w) => w.reduce((a, b) => a + b) / 5)).toEqual([15.6, 18.8, 22, 26, 31.6, 46.6]);
+  expect(story(weeks)).toBe(W0);
+});
+test("no climb is claimed when it dipped, was too short, had a gap, or is more than chance", () => {
+  const flat = (v: number) => [v, v, v, v];
+  expect(story([[9, 9], [5, 5], [6, 6], [7, 7]])).toBeNull(); // only two rises since the dip
+  expect(story([[5, 5], [6, 6], [7, 7]])).toBeNull(); // the test looks at three weeks before
+  expect(story([2, 3, 4, 9].map(flat))).toBeNull(); // rising, and called that
+  expect(story([5, 6, 7, 6].map(flat))).toBeNull();
+  const gap = [0, 2, 3, 4].flatMap((n) => ["a", "b"].map((s) => wk(s, n, 5 + n))), points = [0, 1, 2, 3, 4].map((n) => bayWeek(gap, addDays(W0, 7 * n), ["a", "b"], lines));
+  expect(climbing(points.at(-1)!, points)).toBeNull();
+});
+test("a sure but small climb is not put down to chance", () => {
+  const spots = Array.from({ length: 300 }, (_, i) => String(i)), all = [20, 21, 22, 24].flatMap((v, n) => spots.map((s) => wk(s, n, v)));
+  const points = [0, 1, 2, 3].map((n) => bayWeek(all, addDays(W0, 7 * n), spots, lines));
+  expect(points.at(-1)).toMatchObject({ change: "steady", withinChance: false });
+  expect(climbing(points.at(-1)!, points)).toBeNull();
+});

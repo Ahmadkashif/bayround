@@ -20,10 +20,10 @@ const session = () => (kept.__model ??= runtime().then((ort) => ort.InferenceSes
 /** Below this the insects are too small to tell apart. Both limits were set on tuning photos: see docs/METHOD.md. */
 export const LEAST_PX = 8, MOST_SOFT = 0.65;
 const WHY = {
-  none: "We can't find a yellow or blue card in this photo. Fill the frame with the card and try again.",
-  cut: "Part of the card is outside the photo. Step back until you see all four edges.",
+  none: "We can't find a yellow or blue card in this photo. Come closer, with a little space around the card, and try again.",
+  cut: "The card touches the edge of the photo, or a part of it is outside. Step back until you see a little space around all four edges.",
   shape: "We can't see the card's four edges clearly. Take the photo straight on, with nothing in front of the card.",
-  far: "The card is too small in this photo to see whiteflies. Move closer until the card fills the frame.",
+  far: "The card is too small in this photo to see whiteflies. Move closer until there is only a little space around it.",
   soft: "This photo is not sharp enough to count. Hold still, tap the card on the screen to focus, and try again.",
   size: "This card doesn't have the shape of the size set for this spot. Check the card size in Cards, or take the photo straight on.",
 };

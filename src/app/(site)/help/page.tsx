@@ -8,7 +8,7 @@ export default function Page() {
       <h2 id="photo">Take a photo it can count</h2>
       <ul>
         <li>Hold the phone straight in front of the card, not at an angle.</li>
-        <li>Fill the frame, but keep all four edges in view.</li>
+        <li>Come close, but leave a little space around all four edges. If the card touches the edge of the photo, we can&apos;t tell whether a part is missing.</li>
         <li>Tap the card on the screen so the phone focuses on it. Hold still.</li>
         <li>Turn so the sun or a lamp does not make a white patch on the glue.</li>
         <li>Wipe the lens. Greenhouse phones get dusty.</li>

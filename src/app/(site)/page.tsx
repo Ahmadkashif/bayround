@@ -63,7 +63,7 @@ export default function Home() {
           <thead><tr><th scope="col">Insect</th><th scope="col">On a yellow card photo</th></tr></thead>
           <tbody>
             <tr><th scope="row">Whitefly</th><td>Counted for you. It can&apos;t tell greenhouse whitefly from tobacco whitefly.</td></tr>
-            <tr><th scope="row">Macrolophus and Nesidiocoris</th><td>Marked for you, together. The machine is less sure of these, so it asks you to look at each one.</td></tr>
+            <tr><th scope="row">Predatory bugs</th><td>Macrolophus and Nesidiocoris, marked for you together. The machine is less sure of these, so it asks you to look at each one.</td></tr>
             <tr><th scope="row">Thrips, fungus gnats, shore flies, winged aphids, leafminers, parasitic wasps</th><td>You tap them on the photo or type the number. Trends, lines and tasks work the same way.</td></tr>
           </tbody></table></div>
         <p>There was no openly licensed set of thrips photos to train on and measure with, so we don&apos;t claim to count thrips.</p>

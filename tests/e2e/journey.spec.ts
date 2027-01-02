@@ -8,12 +8,12 @@ test.beforeEach(async ({ context }, info) => { await context.setExtraHTTPHeaders
 /** The browser's day, some days back. */
 const daysAgo = (d: number) => new Date(Date.now() - d * 86400_000).toLocaleDateString("en-CA");
 const watch = (page: Page) => { const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); }); return errors; };
-async function setUp(page: Page, cards = 2) {
+async function setUp(page: Page, cards = 2, hung = 14) {
   await page.getByLabel("Name of your greenhouse").fill("North house");
   await page.getByLabel("Crop").fill("Tomato");
   await page.getByLabel("Cards", { exact: true }).fill(String(cards));
   await page.getByLabel("Card size").selectOption("250x200");
-  await page.getByLabel("Day the cards were hung").fill(daysAgo(14));
+  await page.getByLabel("Day the cards were hung").fill(daysAgo(hung));
   await page.getByRole("button", { name: "Set up my round" }).click();
   await expect(page.getByRole("link", { name: "Bay 1" })).toBeVisible();
 }
@@ -239,4 +239,58 @@ test("every public page is accessible, fits the screen, and has its own title an
   if (await menu.isVisible()) { await menu.click(); await checkPage(page); }
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click();
   await page.waitForURL("**/pricing");
+});
+
+test("a climb within chance is told as a climb", async ({ page }) => {
+  const errors = watch(page);
+  await signUp(page); await setUp(page, 2, 28);
+  const bay = (await page.getByRole("link", { name: "Bay 1" }).getAttribute("href"))!;
+  await page.goto("/app/walk");
+  for (const [ago, a, b] of [[21, 2, 9], [14, 3, 10], [7, 3, 12], [0, 4, 13]]) {
+    await page.getByLabel("Counted on").fill(daysAgo(ago));
+    await typeCount(page, 1, a); await typeCount(page, 2, b);
+  }
+  await page.goto(bay);
+  await expect(page.getByText(/Higher every week since the week of \w+ \d+, but still within chance\./)).toBeVisible();
+  await expect(page.getByText("No clear change")).toHaveCount(0);
+  await checkPage(page);
+  expect(errors).toEqual([]);
+});
+
+test("the sample says which count to check first, and what the unsure marks may be", async ({ page }) => {
+  const errors = watch(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with sample data" }).first().click();
+  await page.waitForURL("**/app");
+  const bay = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Bay 2" }) });
+  await expect(bay.getByText("Over your line", { exact: true })).toBeVisible();
+  await expect(bay.getByText("Unchecked counts decide this.")).toBeVisible();
+  const first = await bay.getByRole("link", { name: "Check card 3 first" }).getAttribute("href");
+  await bay.getByRole("link", { name: "Bay 2" }).click();
+  await expect(page.getByText("Unchecked counts decide this.")).toBeVisible();
+  const todo = page.getByRole("region", { name: "To do here" });
+  await expect(todo.getByText("Check this count first:")).toBeVisible();
+  await expect(todo.getByText("Nothing to do")).toHaveCount(0);
+  await expect(todo.getByRole("link", { name: /^Card 3, / })).toHaveAttribute("href", first!);
+  await expect(page.getByRole("heading", { name: "Predatory bugs" })).toBeVisible();
+
+  await page.goto("/app/tasks");
+  const open = page.getByRole("region", { name: "Open" });
+  await expect(open.getByText("Check this count first:")).toBeVisible();
+  await expect(open.getByRole("link", { name: /^North house, Bay 2, Card 3, / })).toHaveAttribute("href", first!);
+
+  await page.goto(first!);
+  await expect(page.getByText("The machine counted 98 whiteflies")).toBeVisible();
+  await expect(page.getByText(/marks are unsure, shown with a broken ring\. On a shiny or dusty card, many of these are glints or dust, but some are real\./)).toBeVisible();
+  await expect(page.getByText("A mark with a full ring can be false too")).toBeVisible();
+  await expect(page.getByLabel("Predatory bugs on this card")).toBeVisible();
+  await expect(page.getByText("Macrolophus")).toHaveCount(0);
+
+  await page.goto("/app/walk");
+  await expect(page.getByText("leave a little space around all four edges")).toBeVisible();
+  await page.goto("/app/plan");
+  const line = page.getByText("We found no published number for whitefly");
+  await expect(line).toContainText("check leaves as well. Cards alone miss young whiteflies: Colorado State University says");
+  await expect(line.getByRole("link", { name: "Colorado State University" })).toHaveAttribute("href", "https://extension.colostate.edu/resource/greenhouse-whitefly/");
+  expect(errors).toEqual([]);
 });
