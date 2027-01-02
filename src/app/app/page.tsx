@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareLink } from "@/client/account-forms";
-import { date, show, Spark, State } from "@/client/bits";
+import { date, show, Spark, State, undecided } from "@/client/bits";
 import { SetupForm, ShareWeek } from "@/client/manage";
 import { addDays, weekOf } from "@/engine/trend";
-import { latestWeek, loadSite, siteWeek, weeksFor } from "@/product/site";
+import { checkFirst, latestWeek, loadSite, siteWeek, weeksFor } from "@/product/site";
 import { pageWorkspace } from "@/server/page";
 import { getShare } from "@/server/share";
 
@@ -40,6 +40,7 @@ export default async function Page({ searchParams }: PageProps<"/app">) {
       <ul className="bays">
         {views.map((v) => {
           const status = v.worst?.status ?? "none", hot = new Set(v.insects.flatMap((i) => i.week.hot)), key = v.insects.find((i) => i.insect.key === main?.key), other = v.insects.filter((i) => i !== key && i.week.level !== null);
+          const first = checkFirst(site, v, week);
           const act = main ? site.lines(v.bay.id, main.key).act : null;
           return (
             <li key={v.bay.id} className={`bay s-${status}`}>
@@ -47,6 +48,7 @@ export default async function Page({ searchParams }: PageProps<"/app">) {
                 <h2><Link href={`/app/bays/${v.bay.id}?week=${week}`}>{v.bay.name}</Link></h2>
                 <small>{[house.get(v.bay.house_id), v.bay.crop].filter(Boolean).join(", ")}</small>
                 <State status={status} />
+                {first && <small>{undecided(first.unchecked)} <Link href={`/app/counts/${first.id}`}>Check card {first.label} first</Link></small>}
                 {v.worst?.weeksToAct && <small>At this pace, over your line in about {v.worst.weeksToAct} {v.worst.weeksToAct === 1 ? "week" : "weeks"}</small>}
                 {v.worst && v.worst.missing.length > 0 && v.read > 0 && <small>{v.worst.missing.length} not counted{v.worst.ratio !== null && ", filled in from past weeks"}</small>}
               </div>

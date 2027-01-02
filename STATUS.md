@@ -5,8 +5,8 @@ Version 0.1.0, 2026-12-31. It runs on your own computer or server. It is not dep
 ## Checks
 | Check | Result |
 |---|---|
-| `npm test` (engine, addresses, isolation between businesses) | 114 of 114 pass, on January 1, 2027, with each workspace on its own time zone |
-| `npm run test:e2e` (the whole journey in Chrome at 1280 and 360 pixels wide, with automated accessibility checks on every screen) | 14 of 14 pass, run again the same day |
+| `npm test` (engine, addresses, isolation between businesses) | 123 of 123 pass, on January 2, 2027, with each workspace on its own time zone |
+| `npm run test:e2e` (the whole journey in Chrome at 1280 and 360 pixels wide, with automated accessibility checks on every screen) | 18 of 18 pass, run the same day |
 | `npm run typecheck` | clean |
 | `npm audit --omit=dev` | 0 known problems |
 | Docker image builds, starts, answers its health check and counts a photo | yes. A new account was made in it at phone size, a training photo was counted in about 8 seconds, and the count was saved. 1.17 GB |
@@ -28,6 +28,13 @@ Version 0.1.0, 2026-12-31. It runs on your own computer or server. It is not dep
 | 10 | PDF and spreadsheet hold the same numbers as the screen | "the week as a PDF and a spreadsheet". All three come from one function |
 | 11 | A sample greenhouse without an account, marked as sample | Browser test "the sample needs no account" |
 | 12 | Keyboard, screen reader and 360 pixels | Automated accessibility and width checks on every screen, and counts can be changed without touching the photo. Not tried with a screen reader by a person |
+
+## Changed on January 2, 2027
+- A bay that is over your line or rising only by unchecked counts says so. Its page and the To do page name the count to check first. Tests: "a bay that is over its line only by an unchecked count", "no count is named when the checked ones put the bay over the line", "a bay that is rising only by an unchecked count".
+- An average that went up every week, but within chance by the test, is told that way. The rule for "Rising" is the same. Tests: "a bay that climbs every week", "no climb is claimed", "a sure but small climb".
+- The photo advice asks for a little space around the card. A card that fills the photo is still refused: it looks the same as one with a strip missing, and its sharpness can't be measured. Tests: "a card that fills the photo", "a card cut off by the photo".
+- The unsure marks are described more fully, predatory bugs have one name, and the reason to check leaves has its own source. Browser test "the sample says which count to check first".
+- The counter and its model are the same as before.
 
 ## What does not work yet
 - Light glinting on the glue can be taken for whiteflies. The worst test card had 1 whitefly and got 67 marks. Unsure marks have a broken ring, and one button takes them off.

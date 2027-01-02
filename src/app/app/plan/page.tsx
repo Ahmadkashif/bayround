@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Do } from "@/client/account-forms";
 import { show } from "@/client/bits";
 import { AddStep, EditStep, LineForm } from "@/client/manage";
-import { INSECTS, UCONN } from "@/engine/insects";
+import { COLORADO, INSECTS, UCONN } from "@/engine/insects";
 import { loadSite } from "@/product/site";
 import type { InsectRow } from "@/product/types";
 import { pageWorkspace } from "@/server/page";
@@ -18,9 +18,9 @@ export default async function Page() {
       {site.insects.map((i) => (
         <section className="panel" key={i.key} aria-labelledby={i.key}>
           <div className="row apart"><h2 id={i.key}>{i.name}</h2><small>{i.auto ? "Counted from the photo" : "Marked by you on the photo"}</small></div>
-          {i.helper ? <p>These are insects you want, so they have no line. You see whether they build up.</p> : <>
+          {i.helper ? <p>{i.key === "mirid" && "Macrolophus and Nesidiocoris are counted together. "}These are insects you want, so they have no line. You see whether they build up.</p> : <>
             {i.start && <p>We started you at {i.start.act}. {i.start.note} Source: <a href={i.start.source.url}>{i.start.source.title}</a>, read {i.start.source.seen}.</p>}
-            {i.key === "whitefly" && <p>We found no published number for whitefly that we can stand behind. The <a href={UCONN.url}>University of Connecticut</a> advises to follow the weekly trend and check leaves as well, because cards alone miss young whiteflies.</p>}
+            {i.key === "whitefly" && <p>We found no published number for whitefly that we can stand behind. The <a href={UCONN.url}>University of Connecticut</a> advises to follow the weekly trend and check leaves as well. Cards alone miss young whiteflies: <a href={COLORADO.url}>Colorado State University</a> says that the cards trap adults, and that you find the eggs and young under the leaves.</p>}
             {owner ? <LineForm path={`/api/insects/${i.row.id}`} look={i.row.look} act={i.row.act} name={i.name} /> : <p>Look closer at {show(i.row.look)}. Act at {show(i.row.act)}.</p>}
             {(["rising", "act"] as const).map((m) => (
               <section key={m} className="stack" aria-label={`${i.name}, ${m}`}>

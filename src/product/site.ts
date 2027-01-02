@@ -61,6 +61,22 @@ export function bayView(site: Site, bay: Bay, week: string, only = counted, week
   return { bay, spots, insects, worst: pests[0] ?? null, unchecked: now.filter((r) => r.state === "check").length, read: new Set(now.map((r) => r.spot_id)).size };
 }
 
+/**
+ * The count to check first, when a bay is over its line or rising but the checked counts alone would not start a task
+ * for that (the same rule as in follow.ts). Null for every other bay, and when the checked counts say the same.
+ */
+export function checkFirst(site: Site, view: BayView, week: string, key?: string): { id: string; label: string; read_on: string; unchecked: number } | null {
+  const pests = view.insects.filter((i) => !i.insect.helper && (!key || i.insect.key === key)), status = pests.some((i) => i.week.status === "act") ? "act" : "rising";
+  const over = pests.filter((i) => i.week.status === status), enough = status === "act" ? ["act"] : ["act", "rising"];
+  if (!over.length || !view.unchecked) return null;
+  const sure = bayView(site, view.bay, week, (r) => r.state === "checked").insects;
+  if (over.some((o) => sure.some((i) => i.insect.key === o.insect.key && enough.includes(i.week.status) && i.week.read * 2 >= view.spots.length))) return null;
+  const rate = new Map(weeksFor(site, view.bay.id, over[0].insect.key).filter((s) => s.week === week).map((s) => [s.spot, s.perWeek]));
+  const open = site.readings.filter((r) => r.state === "check" && rate.has(r.spot_id) && weekOf(r.read_on) === week && over.some((o) => r.counts[o.insect.key] !== undefined))
+    .sort((a, b) => rate.get(b.spot_id)! - rate.get(a.spot_id)!);
+  return open.length ? { id: open[0].id, label: view.spots.find((s) => s.id === open[0].spot_id)!.label, read_on: open[0].read_on, unchecked: open.length } : null;
+}
+
 export function siteWeek(site: Site, week: string): BayView[] {
   const none = (v: BayView) => v.worst ?? { status: "none", level: null } as BayWeek;
   return site.bays.map((b) => bayView(site, b, week)).sort((a, b) => worstFirst(none(a), none(b)) || inOrder(a.bay, b.bay));

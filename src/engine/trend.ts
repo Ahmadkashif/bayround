@@ -26,6 +26,8 @@ export type BayWeek = {
   missing: string[];
   change: Change;
   ratio: number | null;
+  /** True when the test itself says chance can explain the change. Steady can also mean a sure but small change. */
+  withinChance: boolean;
   /** Single cards at or over the act line while the bay as a whole is under it. */
   hot: string[];
   /** Whole weeks until the act line at this pace. Only when rising. */
@@ -125,7 +127,7 @@ export function bayWeek(all: SpotWeek[], week: string, spots: string[], lines: L
   const from = addDays(week, -7 * LOOK_BACK);
   const before = here.filter((s) => s.week >= from && s.week < week);
   const missing = spots.filter((s) => !now.some((x) => x.spot === s));
-  if (!now.length) return { week, status: "none", level: null, read: 0, missing, change: "unclear", ratio: null, hot: [], weeksToAct: null };
+  if (!now.length) return { week, status: "none", level: null, read: 0, missing, change: "unclear", ratio: null, withinChance: false, hot: [], weeksToAct: null };
   const c = compare(now, before);
   const pace = c.ratio === null ? 1 : Math.min(3, Math.max(1 / 3, c.ratio));
   const filled = missing.flatMap((spot) => {
@@ -142,7 +144,19 @@ export function bayWeek(all: SpotWeek[], week: string, spots: string[], lines: L
   const ages = before.map((s) => daysBetween(s.week, week) / 7);
   const weekly = c.ratio !== null && ages.length ? c.ratio ** (1 / mean(ages)) : null;
   const weeks = status === "rising" && lines.act !== null && weekly !== null && weekly > 1 ? Math.ceil(Math.log(lines.act / level) / Math.log(weekly)) : null;
-  return { week, status, level, read: now.length, missing, change: c.change, ratio: c.ratio, hot, weeksToAct: weeks !== null && weeks <= 6 ? Math.max(1, weeks) : null };
+  return { week, status, level, read: now.length, missing, change: c.change, ratio: c.ratio, withinChance: c.chance !== null && c.chance >= ALPHA, hot, weeksToAct: weeks !== null && weeks <= 6 ? Math.max(1, weeks) : null };
+}
+
+/**
+ * The week from which the average went up every single week until now, if the test still calls that chance.
+ * Needs all the weeks the test looks at. Only for words on the screen: it changes no status.
+ */
+export function climbing(now: BayWeek, points: { week: string; level: number | null }[]): string | null {
+  if (now.change !== "steady" || !now.withinChance) return null;
+  let i = points.findIndex((p) => p.week === now.week);
+  const last = i;
+  while (i > 0 && points[i].level !== null && points[i - 1].level !== null && points[i - 1].level! < points[i].level!) i--;
+  return last - i >= LOOK_BACK ? points[i].week : null;
 }
 
 const RANK: Record<Status, number> = { act: 0, rising: 1, look: 2, early: 3, none: 4, quiet: 5 };

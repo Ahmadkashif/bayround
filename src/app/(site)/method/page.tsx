@@ -7,7 +7,7 @@ export default function Page() {
   const rows = [
     ["Whitefly, whole cards in the greenhouse", M.pisa.photos, M.pisa.whitefly, M.pisa.recall, M.pisa.precision],
     ["Whitefly, cards photographed in a lab stand", M.wageningen.photos, M.wageningen.whitefly, M.wageningen.recall, M.wageningen.precision],
-    ["Macrolophus and Nesidiocoris together, lab stand", M.wageningen.photos, M.wageningen.bugs, M.wageningen.bugRecall, M.wageningen.bugPrecision],
+    ["Predatory bugs (Macrolophus and Nesidiocoris together), lab stand", M.wageningen.photos, M.wageningen.bugs, M.wageningen.bugRecall, M.wageningen.bugPrecision],
   ] as const;
   return (
     <article className="wrap prose">

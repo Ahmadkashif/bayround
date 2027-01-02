@@ -28,6 +28,13 @@ describe("finding the card", () => {
     expect(f.ok).toBe(true); if (f.ok) near(f.quad, q, 9);
   });
   test("a card past the edge of the photo is marked as cut", () => expect(findCard(paint(800, 540, [[-50, 80], [650, 80], [650, 420], [-50, 420]]))).toMatchObject({ ok: true, cut: true }));
+  test("a card that fills the photo looks the same as one with a strip missing, so the photo needs space around it", () => {
+    const whole: Quad = [[0, 0], [600, 0], [600, 480], [0, 480]], past: Quad = [[0, 0], [700, 0], [700, 480], [0, 480]];
+    expect(paint(600, 480, past).data).toEqual(paint(600, 480, whole).data);
+    expect(findCard(paint(600, 480, whole))).toMatchObject({ ok: true, cut: true });
+    expect(edgeBlur(paint(600, 480, whole), whole, 2.4)).toBe(0); // no edge in view, so sharpness can't be measured
+    expect(findCard(paint(640, 520, [[20, 20], [620, 20], [620, 500], [20, 500]]))).toMatchObject({ ok: true, cut: false });
+  });
   test("no card, and a card that is only a small part of the photo", () => {
     expect(findCard(paint(800, 540, [[0, 0], [0, 0], [0, 0], [0, 0]], [30, 60, 35]))).toEqual({ ok: false, why: "none" });
     expect(findCard(paint(800, 540, [[100, 100], [250, 100], [250, 200], [100, 200]]))).toEqual({ ok: false, why: "none" });

@@ -105,7 +105,7 @@ export function CardPhoto({ reading, kinds, next }: { reading: Reading; kinds: K
       <div className="side panel">
         <h2>Tap to add or take off</h2>
         <p>Choose an insect, then tap it on the card. Tap a mark to take it off. Zoom in for small ones.</p>
-        {doubts > 0 && reading.state === "check" && <div className="stack"><p><b>{doubts} {doubts === 1 ? "mark is" : "marks are"} unsure</b>, shown with a broken ring. On a shiny or dusty card, many of these are glints or dust. On a clean card, many are real.</p><div className="row"><button type="button" onClick={dropUnsure}>Take off unsure marks</button></div></div>}
+        {doubts > 0 && reading.state === "check" && <div className="stack"><p><b>{doubts} {doubts === 1 ? "mark is" : "marks are"} unsure</b>, shown with a broken ring. On a shiny or dusty card, many of these are glints or dust, but some are real. On a clean card, many are real. A mark with a full ring can be false too, so look at the card either way.</p><div className="row"><button type="button" onClick={dropUnsure}>Take off unsure marks</button></div></div>}
         <fieldset><legend className="hidden">Insect to mark</legend>
           <ul className="pick">{kinds.map((k) => (
             <li key={k.key} data-on={kind === k.key}>

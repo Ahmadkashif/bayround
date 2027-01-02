@@ -8,6 +8,11 @@ import { Do } from "./account-forms";
 import { date, show } from "./bits";
 import { TaskDone } from "./manage";
 
+/** Takes the place of "Nothing to do" when a bay's word hangs on counts nobody has checked. */
+export const CheckFirst = ({ counts }: { counts: { id: string; label: string; read_on: string; place?: string }[] }) => (
+  <p><b>Check {counts.length === 1 ? "this count" : "these counts"} first:</b> {counts.map((c, i) => <span key={c.id}>{i > 0 && "; "}<Link href={`/app/counts/${c.id}`}>{c.place && `${c.place}, `}Card {c.label}, {date(c.read_on)}</Link></span>)}. Your plan starts only from counts that a person has checked.</p>
+);
+
 /** What the count was when the task began and what it is now, so the grower sees if it helped. */
 function since(t: Task, site: Site) {
   if (!t.key || t.level === null || !t.done_at) return null;

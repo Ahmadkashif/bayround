@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { strFromU8, unzipSync } from "fflate";
 import { expect, test } from "vitest";
-import { queue } from "@/product/counter";
+import { countPhoto, queue } from "@/product/counter";
+import { bayView, checkFirst, loadSite } from "@/product/site";
+import { weekOf } from "@/engine/trend";
 import { db } from "@/server/db";
 import { Browser, join, type Person, signUp } from "./helpers";
 
@@ -129,4 +131,51 @@ test("the contact form is kept for the owner, and robots are ignored quietly", a
   expect(count()).toBe(was + 1);
   await b.post("/api/contact", { name: "Bot", email: "bot@example.com", message: "Buy now please", site: "http://spam.example.com" });
   expect(count()).toBe(was + 1);
+});
+
+/** Puts a machine count in place without a photo: what the counter saves, minus the picture. */
+const unread = (id: string) => db().prepare("update reading set state = 'check', source = 'photo', checked_name = null where id = ?").run(id);
+function first(p: Person) { const site = loadSite(p.ws), week = weekOf(site.today), view = bayView(site, site.bays[0], week); return { status: view.worst!.status, first: checkFirst(site, view, week) }; }
+
+test("a bay that is over its line only by an unchecked count names that count", async () => {
+  const { p, spots } = await setUp(5, { look: 20, act: 25 }), past = [13, 14, 16, 9, 11];
+  for (const [i, s] of spots.entries()) await type(p, s, daysAgo(7), Math.round((past[i] * 53) / 7)); // 53 days on the hook
+  const ids: string[] = [];
+  for (const [i, n] of [66, 18, 21, 12, 14].entries()) ids.push((await type(p, spots[i], today(), n)).reading.id);
+  db().prepare("delete from task where workspace_id = ?").run(p.ws);
+  unread(ids[0]);
+  expect(first(p)).toEqual({ status: "act", first: { id: ids[0], label: "1", read_on: today(), unchecked: 1 } });
+  db().prepare("update reading set counts = ? where id = ?").run(JSON.stringify({ whitefly: 15 }), ids[0]);
+  expect(first(p)).toEqual({ status: "quiet", first: null });
+});
+
+test("no count is named when the checked ones put the bay over the line, and the highest is named when most are open", async () => {
+  const { p, spots } = await setUp(5), ids: string[] = [];
+  for (const s of spots) await type(p, s, daysAgo(7), 8);
+  for (const [i, s] of spots.entries()) ids.push((await type(p, s, today(), 40 + i)).reading.id);
+  expect(first(p)).toEqual({ status: "act", first: null });
+  unread(ids[0]);
+  expect(first(p)).toEqual({ status: "act", first: null });
+  for (const id of ids.slice(1, 4)) unread(id); // one checked card of five starts no task
+  expect(first(p).first).toMatchObject({ id: ids[3], label: "4", unchecked: 4 });
+});
+
+test("a card cut off by the photo is asked for again with space around it, and a whole one counts as before", async () => {
+  const sharp = (await import("sharp")).default, photo = readFileSync("tests/photo.jpg"), { width, height } = await sharp(photo).metadata();
+  const whole = await countPhoto(photo, "250x200");
+  expect(whole.counts).toEqual({ whitefly: 43, mirid: 3 });
+  const part = await sharp(photo).extract({ left: Math.round(width * 0.3), top: 0, width: width - Math.round(width * 0.3), height }).jpeg({ quality: 95 }).toBuffer();
+  await expect(countPhoto(part, "250x200")).rejects.toThrow("a little space around all four edges");
+  const sample = JSON.parse(readFileSync("assets/sample/sample.json", "utf8")) as { marks: { k: string }[] }[];
+  expect(sample.map((c) => c.marks.filter((m) => m.k === "whitefly").length)).toEqual([66, 27, 98]);
+}, 90_000);
+
+test("a bay that is rising only by an unchecked count names that count too", async () => {
+  const { p, spots } = await setUp(5, { look: null, act: null }), ids: string[] = [];
+  for (const s of spots) await type(p, s, daysAgo(7), Math.round((5 * 53) / 7)); // 53 days on the hook
+  for (const n of [30, 28, 26, 25, 24]) ids.push((await type(p, spots[ids.length], today(), n)).reading.id);
+  unread(ids[0]); unread(ids[1]);
+  expect(first(p)).toEqual({ status: "rising", first: null }); // the checked three say so as well
+  for (const id of ids.slice(2, 4)) unread(id); // now one checked card of five
+  expect(first(p)).toEqual({ status: "rising", first: { id: ids[0], label: "1", read_on: today(), unchecked: 4 } });
 });

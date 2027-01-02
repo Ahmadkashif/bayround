@@ -8,6 +8,8 @@ export const State = ({ status, helper = false, change, level }: { status: Statu
     {helper ? (status === "none" ? "Not counted" : level === 0 ? "None on the cards" : change === "up" ? "Building up" : change === "down" ? "Falling" : "Present or steady") : WORDS[status]}
   </span>
 );
+/** Stands beside "Over your line" or "Rising" when the checked counts alone don't say so. */
+export const undecided = (n: number) => (n === 1 ? "An unchecked count decides this." : "Unchecked counts decide this.");
 export const show = (n: number | null) => (n === null ? "-" : n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toString());
 export const date = (d: string, year = false) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 
